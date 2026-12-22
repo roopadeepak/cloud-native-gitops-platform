@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: platform-api-slo-gate
+spec:
+  args:
+    - name: service-name
+      value: platform-api
+  metrics:
+    - name: success-rate
+      interval: 30s
+      count: 4
+      successCondition: result[0] >= 0.995
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+          query: |
+            1 - (
+              sum(rate(http_requests_total{service="{{args.service-name}}", status_code=~"5..", route!="/metrics"}[2m]))
+              /
+              clamp_min(sum(rate(http_requests_total{service="{{args.service-name}}", route!="/metrics"}[2m])), 1e-9)
+            )
+    - name: p95-latency-seconds
+      interval: 30s
+      count: 4
+      successCondition: result[0] <= 0.3
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+          query: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{service="{{args.service-name}}", route!="/metrics"}[2m]))
+            )

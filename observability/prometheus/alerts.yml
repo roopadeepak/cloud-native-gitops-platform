@@ -1,0 +1,84 @@
+groups:
+  - name: platform_api_slo_recording_rules
+    interval: 30s
+    rules:
+      - record: service:http_requests:rate5m
+        expr: sum by (service) (rate(http_requests_total{route!="/metrics"}[5m]))
+
+      - record: service:http_errors:ratio_rate5m
+        expr: |
+          sum by (service) (rate(http_requests_total{status_code=~"5..", route!="/metrics"}[5m]))
+          /
+          clamp_min(sum by (service) (rate(http_requests_total{route!="/metrics"}[5m])), 1e-9)
+
+      - record: service:http_errors:ratio_rate1h
+        expr: |
+          sum by (service) (rate(http_requests_total{status_code=~"5..", route!="/metrics"}[1h]))
+          /
+          clamp_min(sum by (service) (rate(http_requests_total{route!="/metrics"}[1h])), 1e-9)
+
+      - record: service:http_request_duration_seconds:p95_5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, service) (rate(http_request_duration_seconds_bucket{route!="/metrics"}[5m]))
+          )
+
+  - name: platform_api_alerts
+    rules:
+      # Multi-window fast burn (SLO = 99.9% availability => error budget = 0.001)
+      # 14.4x burn rate exhausts 2% of 30-day budget in 1h (page immediately)
+      - alert: HighErrorBudgetBurnFast
+        expr: |
+          (service:http_errors:ratio_rate1h > (14.4 * 0.001))
+          and
+          (service:http_errors:ratio_rate5m > (14.4 * 0.001))
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Fast error-budget burn on {{ $labels.service }}"
+          description: "5xx error ratio exceeds 14.4x the 99.9% SLO error budget over both 5m and 1h windows."
+          runbook: "docs/RUNBOOK.md#higherrorbudgetburnfast"
+
+      # Multi-window slow burn (6x burn rate over 6h/30m — create ticket)
+      - alert: HighErrorBudgetBurnSlow
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status_code=~"5..", route!="/metrics"}[6h]))
+            /
+            clamp_min(sum by (service) (rate(http_requests_total{route!="/metrics"}[6h])), 1e-9)
+          ) > (6 * 0.001)
+          and
+          (service:http_errors:ratio_rate5m > (6 * 0.001))
+        for: 15m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Elevated error-budget burn on {{ $labels.service }}"
+          description: "5xx error ratio exceeds 6x the 99.9% SLO error budget. Investigate before budget exhausts."
+          runbook: "docs/RUNBOOK.md#higherrorbudgetburnslow"
+
+      - alert: HighLatencyP95
+        expr: service:http_request_duration_seconds:p95_5m > 0.3
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "p95 latency above 300ms on {{ $labels.service }}"
+          description: "Current p95 request latency is {{ $value | humanizeDuration }} (SLO target: < 300ms)."
+          runbook: "docs/RUNBOOK.md#highlatencyp95"
+
+      - alert: BackingDependencyDown
+        expr: service_dependency_ready == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Dependency {{ $labels.dependency }} unavailable for {{ $labels.service }}"
+          description: "Readiness probe reported backing dependency down for over 1 minute."
+          runbook: "docs/RUNBOOK.md#backingdependencydown"

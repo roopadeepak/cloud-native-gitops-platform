@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: platform-api-staging
+namePrefix: staging-
+
+resources:
+  - ../../base
+  - ingress.yaml
+
+configMapGenerator:
+  - name: platform-api-config
+    behavior: merge
+    literals:
+      - ENVIRONMENT=staging
+      - LOG_LEVEL=DEBUG
+
+patches:
+  - target:
+      kind: Namespace
+      name: platform-api
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: platform-api-staging
+  - target:
+      kind: Deployment
+      name: platform-api
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 2

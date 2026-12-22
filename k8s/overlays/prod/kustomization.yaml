@@ -1,0 +1,55 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: platform-api-prod
+
+resources:
+  - ../../base
+  - analysis-template.yaml
+  - rollout.yaml
+  - ingress.yaml
+
+configMapGenerator:
+  - name: platform-api-config
+    behavior: merge
+    literals:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+
+patches:
+  - target:
+      kind: Namespace
+      name: platform-api
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: platform-api-prod
+  # Argo Rollouts owns production pods; remove base Deployment to avoid selector conflicts
+  - target:
+      kind: Deployment
+      name: platform-api
+    patch: |
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: platform-api
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: platform-api
+    patch: |
+      - op: replace
+        path: /spec/scaleTargetRef/apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /spec/scaleTargetRef/kind
+        value: Rollout
+      - op: replace
+        path: /spec/scaleTargetRef/name
+        value: platform-api-canary
+      - op: replace
+        path: /spec/minReplicas
+        value: 4
+      - op: replace
+        path: /spec/maxReplicas
+        value: 20
