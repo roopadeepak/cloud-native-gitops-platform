@@ -10,7 +10,7 @@ metadata:
 spec:
   project: platform-gitops
   source:
-    repoURL: https://github.com/OWNER/cloud-native-gitops-platform.git
+    repoURL: https://github.com/roopadeepak/cloud-native-gitops-platform.git
     targetRevision: main
     path: k8s/overlays/staging
   destination:

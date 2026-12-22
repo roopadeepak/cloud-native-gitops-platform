@@ -43,7 +43,7 @@ spec:
               app.kubernetes.io/name: platform-api
       containers:
         - name: api
-          image: ghcr.io/OWNER/cloud-native-gitops-platform/platform-api:1.0.0
+          image: ghcr.io/roopadeepak/cloud-native-gitops-platform/platform-api:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

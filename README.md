@@ -61,15 +61,28 @@ Set `FAULT_INJECTION_RATE=0.05` on the `api` service in `docker-compose.yml` (5%
 2. `HighErrorBudgetBurnFast` transition to `FIRING` in Prometheus
 3. Follow [`docs/RUNBOOK.md`](docs/RUNBOOK.md) to diagnose and roll back
 
-## Before Pushing to Your GitHub Repo
+## Live Screenshots
 
-Replace `OWNER` in:
-- `k8s/base/deployment.yaml` and `k8s/overlays/prod/rollout.yaml` (your GHCR owner)
-- `gitops/argocd/*.yaml` (your GitHub repo URL)
-- `k8s/overlays/*/ingress.yaml` (your real domain names)
+Captured from the local Docker Compose stack (`api` + `redis` + `otel-collector` + `prometheus` + `loki` + `grafana`) with real traffic running.
+
+### Grafana — Platform API SLO & RED Metrics
+![Grafana SLO and RED Metrics Dashboard](docs/screenshots/grafana_slo_dashboard.jpg)
+
+### Prometheus — Target Health (`3 / 3 UP`)
+![Prometheus Target Health](docs/screenshots/prometheus_targets.jpg)
+
+### Prometheus — Multi-Window SLO Burn-Rate Alert Rules
+![Prometheus Alerts UI](docs/screenshots/prometheus_alerts.jpg)
+
+### FastAPI — OpenAPI 3.1 Swagger UI
+![FastAPI Swagger UI](docs/screenshots/fastapi_swagger_ui.jpg)
+
+### Live `/metrics` Endpoint
+![Live Prometheus metrics endpoint](docs/screenshots/prometheus_metrics_raw.jpg)
 
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Diagrams, trade-offs, and cloud cost notes
 - [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — Alert-linked triage and rollback commands
 - [`docs/POSTMORTEM-TEMPLATE.md`](docs/POSTMORTEM-TEMPLATE.md) — Blameless incident review template
+
