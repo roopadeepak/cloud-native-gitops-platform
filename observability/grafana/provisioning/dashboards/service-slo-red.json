@@ -28,10 +28,17 @@
       },
       "targets": [
         {
-          "expr": "1 - (service:http_errors:ratio_rate5m{service=\"platform-api\"} or vector(0))",
+          "expr": "1 - (service:http_errors:ratio_rate5m{service=\"platform-api\"} or (service:http_requests:rate5m{service=\"platform-api\"} * 0))",
+          "instant": true,
+          "legendFormat": "Availability",
           "refId": "A"
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value"
+      }
     },
     {
       "id": 2,
@@ -41,10 +48,17 @@
       "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 2 } },
       "targets": [
         {
-          "expr": "service:http_requests:rate5m{service=\"platform-api\"} or vector(0)",
+          "expr": "service:http_requests:rate5m{service=\"platform-api\"}",
+          "instant": true,
+          "legendFormat": "Rate",
           "refId": "A"
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value"
+      }
     },
     {
       "id": 3,
@@ -66,10 +80,17 @@
       },
       "targets": [
         {
-          "expr": "service:http_request_duration_seconds:p95_5m{service=\"platform-api\"} or vector(0)",
+          "expr": "service:http_request_duration_seconds:p95_5m{service=\"platform-api\"}",
+          "instant": true,
+          "legendFormat": "p95",
           "refId": "A"
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value"
+      }
     },
     {
       "id": 4,
@@ -78,10 +99,17 @@
       "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
       "targets": [
         {
-          "expr": "sum(http_in_flight_requests{service=\"platform-api\"}) or vector(0)",
+          "expr": "sum(http_in_flight_requests{service=\"platform-api\"})",
+          "instant": true,
+          "legendFormat": "In-Flight",
           "refId": "A"
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value"
+      }
     },
     {
       "id": 5,
