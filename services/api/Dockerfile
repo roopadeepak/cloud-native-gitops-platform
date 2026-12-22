@@ -17,12 +17,15 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PORT=8080
 
-# Create dedicated unprivileged user/group (UID/GID 10001)
+# Create dedicated unprivileged user/group (UID/GID 10001) and strip pip from runtime
 RUN groupadd --gid 10001 appgroup \
-    && useradd --uid 10001 --gid appgroup --shell /usr/sbin/nologin --create-home appuser
+    && useradd --uid 10001 --gid appgroup --shell /usr/sbin/nologin --create-home appuser \
+    && rm -rf /usr/local/lib/python3.12/site-packages/pip* /usr/local/bin/pip* /usr/local/lib/python3.12/ensurepip
 
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
+RUN rm -rf /opt/venv/lib/python3.12/site-packages/pip* /opt/venv/bin/pip* \
+           /opt/venv/lib/python3.12/site-packages/setuptools* /opt/venv/lib/python3.12/site-packages/_distutils_hack
 COPY app/ ./app/
 
 USER 10001:10001
